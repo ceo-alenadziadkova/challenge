@@ -3,6 +3,7 @@ package com.alena.hotelsearch.infrastructure.adapter.in.rest;
 import com.alena.hotelsearch.application.exception.SearchPublishException;
 import com.alena.hotelsearch.domain.exception.InvalidSearchException;
 import com.alena.hotelsearch.domain.exception.SearchNotFoundException;
+import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -36,9 +37,9 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException exception,
-            HttpHeaders headers,
-            HttpStatusCode status,
-            WebRequest request
+            @NonNull HttpHeaders headers,
+            @NonNull HttpStatusCode status,
+            @NonNull WebRequest request
     ) {
         ProblemDetail problem = validationProblem(exception.getBindingResult());
         return handleExceptionInternal(exception, problem, headers, status, request);
@@ -47,9 +48,9 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleHandlerMethodValidationException(
             HandlerMethodValidationException exception,
-            HttpHeaders headers,
-            HttpStatusCode status,
-            WebRequest request
+            @NonNull HttpHeaders headers,
+            @NonNull HttpStatusCode status,
+            @NonNull WebRequest request
     ) {
         List<String> errors = new ArrayList<>();
         exception.getParameterValidationResults().forEach(result -> {
@@ -63,9 +64,9 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException exception,
-            HttpHeaders headers,
-            HttpStatusCode status,
-            WebRequest request
+            @NonNull HttpHeaders headers,
+            @NonNull HttpStatusCode status,
+            @NonNull WebRequest request
     ) {
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, TITLE_BAD_REQUEST, DETAIL_UNREADABLE_BODY);
         return handleExceptionInternal(exception, problem, headers, status, request);

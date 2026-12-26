@@ -1,6 +1,9 @@
 spring:
   application:
     name: hotel-search
+  threads:
+    virtual:
+      enabled: true
   jackson:
     deserialization:
       fail-on-unknown-properties: true
@@ -10,6 +13,41 @@ spring:
   web:
     locale: en
     locale-resolver: fixed
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: hotel-search-persistence
+      auto-offset-reset: earliest
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        spring.json.value.default.type: com.alena.hotelsearch.infrastructure.adapter.kafka.SearchMessage
+        spring.json.trusted.packages: com.alena.hotelsearch.infrastructure.adapter.kafka
+        spring.json.use.type.headers: false
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        enable.idempotence: true
+        max.block.ms: 3000
+        request.timeout.ms: 3000
+        delivery.timeout.ms: 8000
+        spring.json.add.type.headers: false
+    listener:
+      concurrency: 3
+
+hotel-search:
+  kafka:
+    topic: hotel_availability_searches
+    dlt: hotel_availability_searches.DLT
+    partitions: 3
+    replicas: 1
+    send-timeout: 10s
+    retry-interval: 1s
+    retry-attempts: 3
 
 springdoc:
   swagger-ui:
