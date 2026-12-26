@@ -11,6 +11,7 @@ public record HotelSearch(String hotelId, LocalDate checkIn, LocalDate checkOut,
     public static final int MIN_AGE = 0;
     public static final int MAX_AGE = 120;
     public static final int AGES_MAX_COUNT = 128;
+    public static final String CHECK_IN_BEFORE_CHECK_OUT = "checkIn must be strictly before checkOut";
 
     public HotelSearch {
         hotelId = requireHotelId(hotelId);
@@ -36,7 +37,7 @@ public record HotelSearch(String hotelId, LocalDate checkIn, LocalDate checkOut,
             throw new InvalidSearchException("checkOut must not be null");
         }
         if (!checkIn.isBefore(checkOut)) {
-            throw new InvalidSearchException("checkIn must be strictly before checkOut");
+            throw new InvalidSearchException(CHECK_IN_BEFORE_CHECK_OUT);
         }
     }
 

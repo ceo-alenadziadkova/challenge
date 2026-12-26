@@ -28,4 +28,10 @@ class HexagonalArchitectureTest {
             .that().resideInAPackage("..adapter.out..")
             .should().dependOnClassesThat()
             .resideInAPackage("..adapter.in..");
+
+    @ArchTest
+    static final ArchRule inboundAdaptersDoNotDependOnOutboundAdapters = noClasses()
+            .that().resideInAPackage("..adapter.in..")
+            .should().dependOnClassesThat()
+            .resideInAPackage("..adapter.out..");
 }

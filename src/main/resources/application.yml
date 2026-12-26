@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: hotel-search
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  mvc:
+    problemdetails:
+      enabled: true
+  web:
+    locale: en
+    locale-resolver: fixed
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
