@@ -22,11 +22,11 @@ public record SearchRequestDTO(
         String hotelId,
 
         @NotBlank
-        @Schema(example = "29/12/2023", description = "Check-in date in " + RestApi.API_DATE_PATTERN)
+        @Schema(example = "29/12/2023", description = "Check-in date in dd/MM/yyyy")
         String checkIn,
 
         @NotBlank
-        @Schema(example = "31/12/2023", description = "Check-out date in " + RestApi.API_DATE_PATTERN + ", strictly after check-in")
+        @Schema(example = "31/12/2023", description = "Check-out date in dd/MM/yyyy, strictly after check-in")
         String checkOut,
 
         @NotEmpty

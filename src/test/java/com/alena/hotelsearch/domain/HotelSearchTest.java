@@ -7,6 +7,7 @@ import com.alena.hotelsearch.domain.model.SearchCount;
 import com.alena.hotelsearch.domain.model.SearchId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.time.LocalDate;
@@ -115,63 +116,63 @@ class HotelSearchTest {
         );
     }
 
-    static Stream<Object[]> invalidSearches() {
+    static Stream<Arguments> invalidSearches() {
         return Stream.of(
-                new Object[]{null, TestData.CHECK_IN, TestData.CHECK_OUT, TestData.AGES, "hotelId must not be blank"},
-                new Object[]{TestData.HOTEL_ID, null, TestData.CHECK_OUT, TestData.AGES, "checkIn must not be null"},
-                new Object[]{TestData.HOTEL_ID, TestData.CHECK_IN, null, TestData.AGES, "checkOut must not be null"},
-                new Object[]{TestData.BLANK, TestData.CHECK_IN, TestData.CHECK_OUT, TestData.AGES, "hotelId must not be blank"},
-                new Object[]{
+                Arguments.of(null, TestData.CHECK_IN, TestData.CHECK_OUT, TestData.AGES, "hotelId must not be blank"),
+                Arguments.of(TestData.HOTEL_ID, null, TestData.CHECK_OUT, TestData.AGES, "checkIn must not be null"),
+                Arguments.of(TestData.HOTEL_ID, TestData.CHECK_IN, null, TestData.AGES, "checkOut must not be null"),
+                Arguments.of(TestData.BLANK, TestData.CHECK_IN, TestData.CHECK_OUT, TestData.AGES, "hotelId must not be blank"),
+                Arguments.of(
                         "a".repeat(HotelSearch.HOTEL_ID_MAX_LENGTH + 1),
                         TestData.CHECK_IN,
                         TestData.CHECK_OUT,
                         TestData.AGES,
                         "hotelId must be at most " + HotelSearch.HOTEL_ID_MAX_LENGTH + " characters"
-                },
-                new Object[]{
+                ),
+                Arguments.of(
                         TestData.HOTEL_ID,
                         TestData.CHECK_OUT,
                         TestData.CHECK_IN,
                         TestData.AGES,
                         "checkIn must be strictly before checkOut"
-                },
-                new Object[]{
+                ),
+                Arguments.of(
                         TestData.HOTEL_ID,
                         TestData.CHECK_IN,
                         TestData.CHECK_IN,
                         TestData.AGES,
                         "checkIn must be strictly before checkOut"
-                },
-                new Object[]{TestData.HOTEL_ID, TestData.CHECK_IN, TestData.CHECK_OUT, List.of(), "ages must not be empty"},
-                new Object[]{TestData.HOTEL_ID, TestData.CHECK_IN, TestData.CHECK_OUT, null, "ages must not be empty"},
-                new Object[]{
+                ),
+                Arguments.of(TestData.HOTEL_ID, TestData.CHECK_IN, TestData.CHECK_OUT, List.of(), "ages must not be empty"),
+                Arguments.of(TestData.HOTEL_ID, TestData.CHECK_IN, TestData.CHECK_OUT, null, "ages must not be empty"),
+                Arguments.of(
                         TestData.HOTEL_ID,
                         TestData.CHECK_IN,
                         TestData.CHECK_OUT,
                         listWithNullAge(),
                         "each age must be between " + HotelSearch.MIN_AGE + " and " + HotelSearch.MAX_AGE
-                },
-                new Object[]{
+                ),
+                Arguments.of(
                         TestData.HOTEL_ID,
                         TestData.CHECK_IN,
                         TestData.CHECK_OUT,
                         List.of(HotelSearch.MIN_AGE - 1),
                         "each age must be between " + HotelSearch.MIN_AGE + " and " + HotelSearch.MAX_AGE
-                },
-                new Object[]{
+                ),
+                Arguments.of(
                         TestData.HOTEL_ID,
                         TestData.CHECK_IN,
                         TestData.CHECK_OUT,
                         List.of(HotelSearch.MAX_AGE + 1),
                         "each age must be between " + HotelSearch.MIN_AGE + " and " + HotelSearch.MAX_AGE
-                },
-                new Object[]{
+                ),
+                Arguments.of(
                         TestData.HOTEL_ID,
                         TestData.CHECK_IN,
                         TestData.CHECK_OUT,
                         Collections.nCopies(HotelSearch.AGES_MAX_COUNT + 1, HotelSearch.MAX_AGE),
                         "ages must contain at most " + HotelSearch.AGES_MAX_COUNT + " values"
-                }
+                )
         );
     }
 

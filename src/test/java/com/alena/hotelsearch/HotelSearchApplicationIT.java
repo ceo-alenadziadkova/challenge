@@ -5,9 +5,11 @@ import com.alena.hotelsearch.infrastructure.adapter.in.rest.RestExceptionHandler
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.oracle.OracleContainer;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -24,7 +26,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "hotel-search.kafka.send-timeout=2s"
 })
 @AutoConfigureMockMvc
-class HotelSearchApplicationTest {
+class HotelSearchApplicationIT {
+
+    @ServiceConnection
+    static final OracleContainer ORACLE = SharedContainers.ORACLE;
 
     @Autowired
     private MockMvc mockMvc;

@@ -20,7 +20,7 @@ public class SearchListener {
         this.saveSearchUseCase = saveSearchUseCase;
     }
 
-    @KafkaListener(topics = "${hotel-search.kafka.topic}", groupId = "${spring.kafka.consumer.group-id}")
+    @KafkaListener(topics = "${hotel-search.kafka.topic}")
     public void onMessage(SearchMessage message) {
         log.info("Persisting search {}", message.searchId());
         saveSearchUseCase.save(

@@ -7,14 +7,19 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true
-  mvc:
-    problemdetails:
-      enabled: true
   web:
     locale: en
     locale-resolver: fixed
+  datasource:
+    url: jdbc:oracle:thin:@localhost:1521/FREEPDB1
+    username: hotel
+    password: hotel
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
   kafka:
-    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    bootstrap-servers: localhost:9092
     consumer:
       group-id: hotel-search-persistence
       auto-offset-reset: earliest
@@ -24,14 +29,11 @@ spring:
         spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
         spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
         spring.json.value.default.type: com.alena.hotelsearch.infrastructure.adapter.kafka.SearchMessage
-        spring.json.trusted.packages: com.alena.hotelsearch.infrastructure.adapter.kafka
         spring.json.use.type.headers: false
     producer:
       acks: all
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
       properties:
-        enable.idempotence: true
         max.block.ms: 3000
         request.timeout.ms: 3000
         delivery.timeout.ms: 8000
@@ -48,7 +50,3 @@ hotel-search:
     send-timeout: 10s
     retry-interval: 1s
     retry-attempts: 3
-
-springdoc:
-  swagger-ui:
-    path: /swagger-ui.html

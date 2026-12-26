@@ -30,7 +30,6 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
     public static final String TITLE_BAD_REQUEST = "Bad request";
     public static final String TITLE_NOT_FOUND = "Search not found";
     public static final String TITLE_PUBLISH_FAILED = "Search publication failed";
-    public static final String DETAIL_INVALID_REQUEST = "invalid request";
     public static final String DETAIL_UNREADABLE_BODY = "Request body is missing or malformed";
     public static final String DETAIL_PUBLISH_FAILED = "The search could not be published. Retry later.";
 
@@ -74,7 +73,7 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(InvalidSearchException.class)
     ProblemDetail handleInvalidSearch(InvalidSearchException exception) {
-        return problem(HttpStatus.BAD_REQUEST, TITLE_BAD_REQUEST, safeMessage(exception.getMessage()));
+        return problem(HttpStatus.BAD_REQUEST, TITLE_BAD_REQUEST, exception.getMessage());
     }
 
     @ExceptionHandler(SearchNotFoundException.class)
@@ -93,39 +92,25 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
             errors.add(formatField(error.getField(), error.getDefaultMessage()));
         }
         for (ObjectError error : bindingResult.getGlobalErrors()) {
-            errors.add(safeMessage(error.getDefaultMessage()));
+            errors.add(error.getDefaultMessage());
         }
         return validationProblem(errors);
     }
 
     private ProblemDetail validationProblem(List<String> errors) {
-        List<String> details = errors.isEmpty() ? List.of(DETAIL_INVALID_REQUEST) : sorted(errors);
+        List<String> details = errors.stream().sorted().toList();
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, TITLE_VALIDATION_FAILED, String.join("; ", details));
         problem.setProperty("errors", details);
         return problem;
     }
 
-    private static List<String> sorted(List<String> errors) {
-        List<String> details = new ArrayList<>(errors);
-        details.sort(String::compareTo);
-        return List.copyOf(details);
-    }
-
     private static String formatField(String field, String message) {
-        String text = safeMessage(message);
-        if (field == null || field.isBlank()) {
-            return text;
-        }
-        return field + ": " + text;
+        return "%s: %s".formatted(field, message);
     }
 
     private static ProblemDetail problem(HttpStatus status, String title, String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setTitle(title);
         return problem;
-    }
-
-    private static String safeMessage(String message) {
-        return message == null || message.isBlank() ? DETAIL_INVALID_REQUEST : message;
     }
 }

@@ -20,6 +20,7 @@ public final class TestData {
     public static final String INVALID_DATE_API = "31/02/2023";
     public static final List<Integer> AGES = List.of(30, 29, 1, 3);
     public static final List<Integer> AGES_OTHER_ORDER = List.of(3, 29, 30, 1);
+    public static final String AGES_SERIALIZED = "30,29,1,3";
     public static final String KAFKA_TOPIC = "hotel_availability_searches";
     public static final String KAFKA_DLT = "hotel_availability_searches.DLT";
     public static final String BLANK = " ";

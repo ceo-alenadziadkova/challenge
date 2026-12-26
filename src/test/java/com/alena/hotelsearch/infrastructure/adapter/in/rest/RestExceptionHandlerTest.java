@@ -2,7 +2,6 @@ package com.alena.hotelsearch.infrastructure.adapter.in.rest;
 
 import com.alena.hotelsearch.TestData;
 import com.alena.hotelsearch.application.exception.SearchPublishException;
-import com.alena.hotelsearch.domain.exception.InvalidSearchException;
 import com.alena.hotelsearch.domain.exception.SearchNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -14,18 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 class RestExceptionHandlerTest {
 
     private final RestExceptionHandler handler = new RestExceptionHandler();
-
-    @Test
-    void shouldUseFallbackMessageWhenExceptionHasNoText() {
-        ProblemDetail blank = handler.handleInvalidSearch(new InvalidSearchException(TestData.BLANK));
-        ProblemDetail missing = handler.handleInvalidSearch(new InvalidSearchException(null));
-
-        assertAll(
-                () -> assertThat(blank.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value()),
-                () -> assertThat(blank.getDetail()).isEqualTo(RestExceptionHandler.DETAIL_INVALID_REQUEST),
-                () -> assertThat(missing.getDetail()).isEqualTo(RestExceptionHandler.DETAIL_INVALID_REQUEST)
-        );
-    }
 
     @Test
     void shouldMapNotFoundAndPublishFailures() {

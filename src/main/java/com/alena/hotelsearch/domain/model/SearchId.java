@@ -11,7 +11,7 @@ public record SearchId(String value) {
             throw new InvalidSearchException("searchId must not be blank");
         }
         if (value.length() > MAX_LENGTH) {
-            throw new InvalidSearchException("searchId must be at most " + MAX_LENGTH + " characters");
+            throw new InvalidSearchException("searchId must be at most %d characters".formatted(MAX_LENGTH));
         }
     }
 }

@@ -12,6 +12,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -58,5 +59,23 @@ class KafkaSearchPublisherTest {
 
         assertThatThrownBy(() -> publisher.publish(TestData.searchId(), TestData.validSearch()))
                 .isInstanceOf(SearchPublishException.class);
+    }
+
+    @Test
+    void shouldRestoreInterruptFlagWhenSendIsInterrupted() {
+        KafkaSearchPublisher publisher = new KafkaSearchPublisher(kafkaTemplate, TestData.kafkaProperties());
+        CompletableFuture<SendResult<Object, Object>> pending = new CompletableFuture<>() {
+            @Override
+            public SendResult<Object, Object> get(long timeout, TimeUnit unit) throws InterruptedException {
+                throw new InterruptedException("stopped");
+            }
+        };
+        when(kafkaTemplate.send(eq(TestData.KAFKA_TOPIC), eq(TestData.SEARCH_ID), any(SearchMessage.class)))
+                .thenReturn(pending);
+
+        assertThatThrownBy(() -> publisher.publish(TestData.searchId(), TestData.validSearch()))
+                .isInstanceOf(SearchPublishException.class);
+        assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        Thread.interrupted();
     }
 }

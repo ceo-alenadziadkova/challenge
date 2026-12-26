@@ -6,15 +6,12 @@ import com.alena.hotelsearch.domain.model.HotelSearch;
 import com.alena.hotelsearch.domain.model.SearchId;
 import com.alena.hotelsearch.infrastructure.adapter.kafka.SearchMessage;
 import com.alena.hotelsearch.infrastructure.config.HotelSearchKafkaProperties;
-import com.alena.hotelsearch.infrastructure.config.KafkaConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 @Component
 public class KafkaSearchPublisher implements SearchEventPublisher {
@@ -27,7 +24,7 @@ public class KafkaSearchPublisher implements SearchEventPublisher {
     private final HotelSearchKafkaProperties kafkaProperties;
 
     public KafkaSearchPublisher(
-            @Qualifier(KafkaConfig.SEARCH_KAFKA_TEMPLATE) KafkaTemplate<Object, Object> kafkaTemplate,
+            KafkaTemplate<Object, Object> kafkaTemplate,
             HotelSearchKafkaProperties kafkaProperties
     ) {
         this.kafkaTemplate = kafkaTemplate;
@@ -43,14 +40,9 @@ public class KafkaSearchPublisher implements SearchEventPublisher {
                 search.checkOut(),
                 search.ages()
         );
-        long deadlineNanos = System.nanoTime() + kafkaProperties.sendTimeout().toNanos();
         try {
-            var sendFuture = kafkaTemplate.send(kafkaProperties.topic(), searchId.value(), message);
-            long remainingNanos = deadlineNanos - System.nanoTime();
-            if (remainingNanos <= 0) {
-                throw new TimeoutException("Publish deadline exceeded for search " + searchId.value());
-            }
-            sendFuture.get(remainingNanos, TimeUnit.NANOSECONDS);
+            kafkaTemplate.send(kafkaProperties.topic(), searchId.value(), message)
+                    .get(kafkaProperties.sendTimeout().toMillis(), TimeUnit.MILLISECONDS);
             log.info("Published search {}", searchId.value());
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();

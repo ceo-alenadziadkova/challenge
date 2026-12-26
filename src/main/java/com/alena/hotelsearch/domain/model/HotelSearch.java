@@ -24,7 +24,7 @@ public record HotelSearch(String hotelId, LocalDate checkIn, LocalDate checkOut,
             throw new InvalidSearchException("hotelId must not be blank");
         }
         if (hotelId.length() > HOTEL_ID_MAX_LENGTH) {
-            throw new InvalidSearchException("hotelId must be at most " + HOTEL_ID_MAX_LENGTH + " characters");
+            throw new InvalidSearchException("hotelId must be at most %d characters".formatted(HOTEL_ID_MAX_LENGTH));
         }
         return hotelId;
     }
@@ -46,12 +46,12 @@ public record HotelSearch(String hotelId, LocalDate checkIn, LocalDate checkOut,
             throw new InvalidSearchException("ages must not be empty");
         }
         if (ages.size() > AGES_MAX_COUNT) {
-            throw new InvalidSearchException("ages must contain at most " + AGES_MAX_COUNT + " values");
+            throw new InvalidSearchException("ages must contain at most %d values".formatted(AGES_MAX_COUNT));
         }
         boolean invalidAge = ages.stream()
                 .anyMatch(age -> age == null || age < MIN_AGE || age > MAX_AGE);
         if (invalidAge) {
-            throw new InvalidSearchException("each age must be between " + MIN_AGE + " and " + MAX_AGE);
+            throw new InvalidSearchException("each age must be between %d and %d".formatted(MIN_AGE, MAX_AGE));
         }
         return List.copyOf(ages);
     }

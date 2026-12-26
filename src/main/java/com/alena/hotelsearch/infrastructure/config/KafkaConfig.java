@@ -2,20 +2,14 @@ package com.alena.hotelsearch.infrastructure.config;
 
 import com.alena.hotelsearch.domain.exception.InvalidSearchException;
 import org.apache.kafka.clients.admin.NewTopic;
+import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
-import org.apache.kafka.common.serialization.StringSerializer;
-import org.springframework.beans.factory.DisposableBean;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.kafka.autoconfigure.KafkaConfigBuilder;
-import org.springframework.boot.kafka.autoconfigure.KafkaConnectionDetails;
-import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
 import org.springframework.kafka.config.TopicBuilder;
-import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaOperations;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
@@ -28,12 +22,9 @@ import java.util.Map;
 
 @Configuration
 @EnableConfigurationProperties(HotelSearchKafkaProperties.class)
-public class KafkaConfig implements DisposableBean {
+public class KafkaConfig {
 
-    public static final String SEARCH_KAFKA_TEMPLATE = "searchKafkaTemplate";
-    public static final String DLT_KAFKA_TEMPLATE = "dltKafkaTemplate";
-
-    private DefaultKafkaProducerFactory<String, byte[]> dltProducerFactory;
+    private static final String DLT_KAFKA_TEMPLATE = "dltKafkaTemplate";
 
     @Bean
     NewTopic searchTopic(HotelSearchKafkaProperties properties) {
@@ -51,38 +42,22 @@ public class KafkaConfig implements DisposableBean {
                 .build();
     }
 
-    @Bean
-    @Primary
-    KafkaTemplate<Object, Object> searchKafkaTemplate(ProducerFactory<Object, Object> producerFactory) {
-        return new KafkaTemplate<>(producerFactory);
-    }
-
-    @Bean(DLT_KAFKA_TEMPLATE)
-    KafkaTemplate<String, byte[]> dltKafkaTemplate(
-            KafkaProperties kafkaProperties,
-            KafkaConnectionDetails connectionDetails
-    ) {
-        Map<String, Object> properties = KafkaConfigBuilder.of(kafkaProperties)
-                .producer()
-                .withConnectionDetails(connectionDetails)
-                .build();
-        dltProducerFactory = new DefaultKafkaProducerFactory<>(
-                properties,
-                new StringSerializer(),
-                new ByteArraySerializer()
-        );
-        return new KafkaTemplate<>(dltProducerFactory);
+    @Bean(name = DLT_KAFKA_TEMPLATE, defaultCandidate = false)
+    KafkaTemplate<Object, Object> dltKafkaTemplate(ProducerFactory<Object, Object> producerFactory) {
+        return new KafkaTemplate<>(producerFactory, Map.of(
+                ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class
+        ));
     }
 
     @Bean
     DeadLetterPublishingRecoverer deadLetterPublishingRecoverer(
-            @Qualifier(SEARCH_KAFKA_TEMPLATE) KafkaTemplate<Object, Object> searchKafkaTemplate,
-            @Qualifier(DLT_KAFKA_TEMPLATE) KafkaTemplate<String, byte[]> dltKafkaTemplate,
+            KafkaTemplate<Object, Object> kafkaTemplate,
+            @Qualifier(DLT_KAFKA_TEMPLATE) KafkaTemplate<Object, Object> dltKafkaTemplate,
             HotelSearchKafkaProperties properties
     ) {
         Map<Class<?>, KafkaOperations<?, ?>> templates = new LinkedHashMap<>();
         templates.put(byte[].class, dltKafkaTemplate);
-        templates.put(Object.class, searchKafkaTemplate);
+        templates.put(Object.class, kafkaTemplate);
         return new DeadLetterPublishingRecoverer(
                 templates,
                 (record, exception) -> new TopicPartition(properties.dlt(), record.partition())
@@ -100,12 +75,5 @@ public class KafkaConfig implements DisposableBean {
         );
         errorHandler.addNotRetryableExceptions(InvalidSearchException.class);
         return errorHandler;
-    }
-
-    @Override
-    public void destroy() {
-        if (dltProducerFactory != null) {
-            dltProducerFactory.destroy();
-        }
     }
 }

@@ -1,6 +1,5 @@
 package com.alena.hotelsearch.infrastructure.adapter.in.rest;
 
-import com.alena.hotelsearch.domain.model.HotelSearch;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
@@ -17,11 +16,7 @@ public class ValidDateRangeValidator implements ConstraintValidator<ValidDateRan
         try {
             LocalDate checkIn = LocalDate.parse(request.checkIn(), RestApi.DATE_FORMAT);
             LocalDate checkOut = LocalDate.parse(request.checkOut(), RestApi.DATE_FORMAT);
-            if (checkIn.isBefore(checkOut)) {
-                return true;
-            }
-            reject(context, HotelSearch.CHECK_IN_BEFORE_CHECK_OUT);
-            return false;
+            return checkIn.isBefore(checkOut);
         } catch (DateTimeParseException exception) {
             reject(context, RestApi.DATE_FORMAT_MESSAGE);
             return false;

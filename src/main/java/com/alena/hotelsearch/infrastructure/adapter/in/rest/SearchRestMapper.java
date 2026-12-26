@@ -3,8 +3,11 @@ package com.alena.hotelsearch.infrastructure.adapter.in.rest;
 import com.alena.hotelsearch.domain.model.HotelSearch;
 import com.alena.hotelsearch.domain.model.SearchCount;
 
+import org.springframework.stereotype.Component;
+
 import java.time.LocalDate;
 
+@Component
 public class SearchRestMapper {
 
     public HotelSearch toDomain(SearchRequestDTO request) {

@@ -20,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.stream.Stream;
 
@@ -52,9 +53,7 @@ class SearchControllerTest {
     void shouldReturnSearchIdWhenRequestIsValid() throws Exception {
         when(createSearchUseCase.create(any())).thenReturn(TestData.searchId());
 
-        mockMvc.perform(post(RestApi.SEARCH_PATH)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(TestData.VALID_REQUEST))
+        postSearch(TestData.VALID_REQUEST)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.searchId").value(TestData.SEARCH_ID));
 
@@ -66,9 +65,7 @@ class SearchControllerTest {
     @ParameterizedTest
     @MethodSource("invalidPayloads")
     void shouldReturn400WhenRequestIsInvalid(String payload) throws Exception {
-        mockMvc.perform(post(RestApi.SEARCH_PATH)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(payload))
+        postSearch(payload)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").exists())
                 .andExpect(jsonPath("$.detail").exists());
@@ -76,9 +73,7 @@ class SearchControllerTest {
 
     @Test
     void shouldNameMissingFieldsWhenBodyIsEmpty() throws Exception {
-        mockMvc.perform(post(RestApi.SEARCH_PATH)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
+        postSearch("{}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value(RestExceptionHandler.TITLE_VALIDATION_FAILED))
                 .andExpect(jsonPath("$.detail").value(
@@ -89,11 +84,9 @@ class SearchControllerTest {
 
     @Test
     void shouldHideInternalTypeWhenJsonHasUnknownField() throws Exception {
-        mockMvc.perform(post(RestApi.SEARCH_PATH)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"hotelId":"%s","checkIn":"%s","checkOut":"%s","ages":[30],"extra":true}
-                                """.formatted(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API)))
+        postSearch("""
+                {"hotelId":"%s","checkIn":"%s","checkOut":"%s","ages":[30],"extra":true}
+                """.formatted(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(RestExceptionHandler.DETAIL_UNREADABLE_BODY))
                 .andExpect(jsonPath("$.detail").value(not(containsString("SearchRequestDTO"))));
@@ -101,9 +94,7 @@ class SearchControllerTest {
 
     @Test
     void shouldRejectNullAgeWithoutLeakingExceptionType() throws Exception {
-        mockMvc.perform(post(RestApi.SEARCH_PATH)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[null]")))
+        postSearch(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[null]"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("ages")))
                 .andExpect(jsonPath("$.detail").value(not(containsString("NullPointerException"))));
@@ -111,26 +102,20 @@ class SearchControllerTest {
 
     @Test
     void shouldRejectFractionalAndTextualAges() throws Exception {
-        mockMvc.perform(post(RestApi.SEARCH_PATH)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[30.9]")))
+        postSearch(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[30.9]"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(RestExceptionHandler.DETAIL_UNREADABLE_BODY));
 
-        mockMvc.perform(post(RestApi.SEARCH_PATH)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[\"30\"]")))
+        postSearch(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[\"30\"]"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(RestExceptionHandler.DETAIL_UNREADABLE_BODY));
     }
 
     @Test
     void shouldRejectNumericHotelId() throws Exception {
-        mockMvc.perform(post(RestApi.SEARCH_PATH)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"hotelId":1234,"checkIn":"%s","checkOut":"%s","ages":[30]}
-                                """.formatted(TestData.CHECK_IN_API, TestData.CHECK_OUT_API)))
+        postSearch("""
+                {"hotelId":1234,"checkIn":"%s","checkOut":"%s","ages":[30]}
+                """.formatted(TestData.CHECK_IN_API, TestData.CHECK_OUT_API))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(RestExceptionHandler.DETAIL_UNREADABLE_BODY));
     }
@@ -160,9 +145,7 @@ class SearchControllerTest {
         when(createSearchUseCase.create(any()))
                 .thenThrow(new SearchPublishException("broker down", new RuntimeException("broker down")));
 
-        mockMvc.perform(post(RestApi.SEARCH_PATH)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(TestData.VALID_REQUEST))
+        postSearch(TestData.VALID_REQUEST)
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.title").value(RestExceptionHandler.TITLE_PUBLISH_FAILED));
     }
@@ -236,6 +219,12 @@ class SearchControllerTest {
                 """.formatted(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, validAge),
                 "not-json"
         );
+    }
+
+    private ResultActions postSearch(String payload) throws Exception {
+        return mockMvc.perform(post(RestApi.SEARCH_PATH)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(payload));
     }
 
     private static String payload(String hotelId, String checkIn, String checkOut, String agesJson) {

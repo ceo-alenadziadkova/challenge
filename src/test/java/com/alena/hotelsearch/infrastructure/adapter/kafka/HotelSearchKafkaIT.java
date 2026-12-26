@@ -1,5 +1,6 @@
 package com.alena.hotelsearch.infrastructure.adapter.kafka;
 
+import com.alena.hotelsearch.SharedContainers;
 import com.alena.hotelsearch.TestData;
 import com.alena.hotelsearch.infrastructure.adapter.in.rest.RestApi;
 import org.apache.kafka.clients.consumer.Consumer;
@@ -11,11 +12,14 @@ import org.apache.kafka.common.serialization.ByteArrayDeserializer;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -25,6 +29,7 @@ import org.springframework.kafka.test.utils.KafkaTestUtils;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.testcontainers.oracle.OracleContainer;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -48,13 +53,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         partitions = 3,
         topics = {TestData.KAFKA_TOPIC, TestData.KAFKA_DLT}
 )
-class HotelSearchKafkaTest {
+class HotelSearchKafkaIT {
 
-    private static final Duration PERSIST_TIMEOUT = Duration.ofSeconds(15);
+    private static final Duration PERSIST_TIMEOUT = Duration.ofSeconds(20);
+    private static final String DELETE_SEARCHES = "delete from hotel_search";
     private static final String INVALID_SEARCH_ID = "22222222-2222-2222-2222-222222222222";
     private static final byte[] POISON_PAYLOAD = "{not-json".getBytes(StandardCharsets.UTF_8);
     private static final String HAPPY_PATH_REQUEST = requestWithAges("[30, 29, 1, 3]");
     private static final String AFTER_POISON_REQUEST = requestWithAges("[41, 42]");
+
+    @ServiceConnection
+    static final OracleContainer ORACLE = SharedContainers.ORACLE;
 
     @Autowired
     private MockMvc mockMvc;
@@ -65,7 +74,15 @@ class HotelSearchKafkaTest {
     @Autowired
     private KafkaTemplate<Object, Object> kafkaTemplate;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
+
+    @BeforeEach
+    void cleanSearches() {
+        jdbcTemplate.update(DELETE_SEARCHES);
+    }
 
     @Test
     void shouldCreateSearchAndCountItAfterKafkaRoundTrip() throws Exception {
@@ -152,9 +169,9 @@ class HotelSearchKafkaTest {
 
     private ConsumerRecords<String, byte[]> deadLetterRecords() {
         Map<String, Object> consumerProps = KafkaTestUtils.consumerProps(
-                "dlt-reader-" + System.nanoTime(),
-                "true",
-                embeddedKafka
+                embeddedKafka,
+                "dlt-reader-%d".formatted(System.nanoTime()),
+                true
         );
         consumerProps.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         consumerProps.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, ByteArrayDeserializer.class);

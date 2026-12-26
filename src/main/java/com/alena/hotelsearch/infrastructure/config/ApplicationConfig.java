@@ -6,7 +6,6 @@ import com.alena.hotelsearch.application.port.out.SearchRepository;
 import com.alena.hotelsearch.application.service.CountSearchService;
 import com.alena.hotelsearch.application.service.CreateSearchService;
 import com.alena.hotelsearch.application.service.SaveSearchService;
-import com.alena.hotelsearch.infrastructure.adapter.in.rest.SearchRestMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -26,10 +25,5 @@ public class ApplicationConfig {
     @Bean
     CountSearchService countSearchService(SearchRepository searchRepository) {
         return new CountSearchService(searchRepository);
-    }
-
-    @Bean
-    SearchRestMapper searchRestMapper() {
-        return new SearchRestMapper();
     }
 }
