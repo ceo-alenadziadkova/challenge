@@ -8,7 +8,7 @@ public record SearchCount(SearchId searchId, HotelSearch search, long count) {
         Objects.requireNonNull(searchId, "searchId must not be null");
         Objects.requireNonNull(search, "search must not be null");
         if (count < 1) {
-            throw new IllegalStateException("count must include the requested search");
+            throw new IllegalArgumentException("count must include the requested search");
         }
     }
 }

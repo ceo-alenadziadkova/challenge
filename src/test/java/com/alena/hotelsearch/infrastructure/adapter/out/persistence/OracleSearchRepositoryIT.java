@@ -38,7 +38,7 @@ class OracleSearchRepositoryIT {
     private static final String OTHER_ORDER_ID = "cccccccc-cccc-cccc-cccc-cccccccccccc";
     private static final String DUPLICATE_ID = "dddddddd-dddd-dddd-dddd-dddddddddddd";
     private static final String UNICODE_ID = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
-    private static final String UNICODE_HOTEL_ID = "ñ".repeat(64);
+    private static final String UNICODE_HOTEL_ID = "ñ".repeat(HotelSearch.HOTEL_ID_MAX_LENGTH);
 
     @ServiceConnection
     static final OracleContainer ORACLE = SharedContainers.ORACLE;

@@ -4,12 +4,14 @@ import com.alena.hotelsearch.application.exception.SearchPublishException;
 import com.alena.hotelsearch.domain.exception.InvalidSearchException;
 import com.alena.hotelsearch.domain.exception.SearchNotFoundException;
 import org.jspecify.annotations.NonNull;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
@@ -26,12 +28,14 @@ import java.util.List;
 @RestControllerAdvice
 public class RestExceptionHandler extends ResponseEntityExceptionHandler {
 
-    public static final String TITLE_VALIDATION_FAILED = "Validation failed";
-    public static final String TITLE_BAD_REQUEST = "Bad request";
-    public static final String TITLE_NOT_FOUND = "Search not found";
-    public static final String TITLE_PUBLISH_FAILED = "Search publication failed";
-    public static final String DETAIL_UNREADABLE_BODY = "Request body is missing or malformed";
-    public static final String DETAIL_PUBLISH_FAILED = "The search could not be published. Retry later.";
+    static final String TITLE_VALIDATION_FAILED = "Validation failed";
+    static final String TITLE_BAD_REQUEST = "Bad request";
+    static final String TITLE_NOT_FOUND = "Search not found";
+    static final String TITLE_PUBLISH_FAILED = "Search publication failed";
+    static final String TITLE_STORAGE_UNAVAILABLE = "Search storage unavailable";
+    static final String DETAIL_UNREADABLE_BODY = "Request body is missing or malformed";
+    static final String DETAIL_PUBLISH_FAILED = "The search could not be published. Retry later.";
+    static final String DETAIL_STORAGE_UNAVAILABLE = "The search store is temporarily unavailable. Retry later.";
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
@@ -82,8 +86,13 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler(SearchPublishException.class)
-    ProblemDetail handlePublishFailure(SearchPublishException exception) {
+    ProblemDetail handlePublishFailure() {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, TITLE_PUBLISH_FAILED, DETAIL_PUBLISH_FAILED);
+    }
+
+    @ExceptionHandler({DataAccessResourceFailureException.class, CannotCreateTransactionException.class})
+    ProblemDetail handleStorageFailure() {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, TITLE_STORAGE_UNAVAILABLE, DETAIL_STORAGE_UNAVAILABLE);
     }
 
     private ProblemDetail validationProblem(BindingResult bindingResult) {

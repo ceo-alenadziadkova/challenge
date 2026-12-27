@@ -59,8 +59,11 @@ public class SearchController {
     @ApiResponse(responseCode = "200", description = "Search found")
     @ApiResponse(responseCode = "400", description = "Missing or blank searchId",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    @ApiResponse(responseCode = "404", description = "Unknown searchId, including the short window before the consumer persists it",
-            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "Unknown searchId, including the short window before the consumer persists it",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class))
+    )
     public CountResponseDTO count(
             @RequestParam(RestApi.SEARCH_ID_PARAM)
             @NotBlank

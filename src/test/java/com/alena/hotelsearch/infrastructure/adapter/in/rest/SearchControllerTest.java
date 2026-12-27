@@ -4,6 +4,7 @@ import com.alena.hotelsearch.TestData;
 import com.alena.hotelsearch.application.exception.SearchPublishException;
 import com.alena.hotelsearch.application.port.in.CountSearchUseCase;
 import com.alena.hotelsearch.application.port.in.CreateSearchUseCase;
+import com.alena.hotelsearch.domain.exception.InvalidSearchException;
 import com.alena.hotelsearch.domain.exception.SearchNotFoundException;
 import com.alena.hotelsearch.domain.model.HotelSearch;
 import com.alena.hotelsearch.domain.model.SearchCount;
@@ -11,13 +12,16 @@ import com.alena.hotelsearch.domain.model.SearchId;
 import com.alena.hotelsearch.infrastructure.config.JacksonConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -27,8 +31,6 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -66,49 +68,37 @@ class SearchControllerTest {
 
     @ParameterizedTest
     @MethodSource("invalidPayloads")
-    void shouldReturn400WhenRequestIsInvalid(String payload) throws Exception {
+    void shouldReturn400WhenRequestIsInvalid(String payload, String expectedDetail) throws Exception {
         postSearch(payload)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.title").exists())
-                .andExpect(jsonPath("$.detail").exists());
+                .andExpect(jsonPath("$.detail").value(expectedDetail));
     }
 
     @Test
-    void shouldNameMissingFieldsWhenBodyIsEmpty() throws Exception {
-        postSearch("{}")
+    void shouldListValidationErrors() throws Exception {
+        postSearch(TestData.request(
+                TestData.HOTEL_ID, TestData.CHECK_OUT_API, TestData.CHECK_IN_API, TestData.AGES
+        ))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.title").value(RestExceptionHandler.TITLE_VALIDATION_FAILED))
-                .andExpect(jsonPath("$.detail").value(
-                        "ages: must not be empty; checkIn: must not be blank; checkOut: must not be blank; hotelId: must not be blank"))
-                .andExpect(jsonPath("$.errors[0]").value("ages: must not be empty"))
-                .andExpect(jsonPath("$.errors[3]").value("hotelId: must not be blank"));
+                .andExpect(jsonPath("$.errors[0]").value(HotelSearch.CHECK_IN_BEFORE_CHECK_OUT));
     }
 
     @Test
-    void shouldHideInternalTypeWhenJsonHasUnknownField() throws Exception {
-        postSearch("""
-                {"hotelId":"%s","checkIn":"%s","checkOut":"%s","ages":[30],"extra":true}
-                """.formatted(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value(RestExceptionHandler.DETAIL_UNREADABLE_BODY))
-                .andExpect(jsonPath("$.detail").value(not(containsString("SearchRequestDTO"))));
-    }
+    void shouldReturn400WhenDomainRejectsSearch() throws Exception {
+        when(createSearchUseCase.create(any())).thenThrow(new InvalidSearchException("rejected"));
 
-    @Test
-    void shouldRejectNullAgeWithoutLeakingExceptionType() throws Exception {
-        postSearch(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, Collections.singletonList(null)))
+        postSearch(TestData.VALID_REQUEST)
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value(containsString("ages")))
-                .andExpect(jsonPath("$.detail").value(not(containsString("NullPointerException"))));
+                .andExpect(jsonPath("$.detail").value("rejected"));
     }
 
     @Test
     void shouldRejectFractionalAndTextualAges() throws Exception {
-        postSearch(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, List.of(30.9)))
+        postSearch(TestData.request(List.of(30.9)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(RestExceptionHandler.DETAIL_UNREADABLE_BODY));
 
-        postSearch(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, List.of("\"30\"")))
+        postSearch(TestData.request(List.of("\"30\"")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(RestExceptionHandler.DETAIL_UNREADABLE_BODY));
     }
@@ -149,7 +139,8 @@ class SearchControllerTest {
 
         postSearch(TestData.VALID_REQUEST)
                 .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.title").value(RestExceptionHandler.TITLE_PUBLISH_FAILED));
+                .andExpect(jsonPath("$.title").value(RestExceptionHandler.TITLE_PUBLISH_FAILED))
+                .andExpect(jsonPath("$.detail").value(RestExceptionHandler.DETAIL_PUBLISH_FAILED));
     }
 
     @Test
@@ -166,6 +157,24 @@ class SearchControllerTest {
                 .andExpect(jsonPath("$.search.checkOut").value(TestData.CHECK_OUT_API))
                 .andExpect(jsonPath("$.search.ages[0]").value(TestData.AGES.getFirst()))
                 .andExpect(jsonPath("$.search.ages[3]").value(TestData.AGES.getLast()));
+    }
+
+    @Test
+    void shouldReturn503WhenStorageIsUnavailable() throws Exception {
+        when(countSearchUseCase.count(any(SearchId.class)))
+                .thenThrow(new DataAccessResourceFailureException("db down"));
+
+        mockMvc.perform(get(RestApi.COUNT_PATH).param(RestApi.SEARCH_ID_PARAM, TestData.SEARCH_ID))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.title").value(RestExceptionHandler.TITLE_STORAGE_UNAVAILABLE))
+                .andExpect(jsonPath("$.detail").value(RestExceptionHandler.DETAIL_STORAGE_UNAVAILABLE));
+
+        when(countSearchUseCase.count(any(SearchId.class)))
+                .thenThrow(new CannotCreateTransactionException("db down"));
+
+        mockMvc.perform(get(RestApi.COUNT_PATH).param(RestApi.SEARCH_ID_PARAM, TestData.SEARCH_ID))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.detail").value(RestExceptionHandler.DETAIL_STORAGE_UNAVAILABLE));
     }
 
     @Test
@@ -198,29 +207,71 @@ class SearchControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    static Stream<String> invalidPayloads() {
+    static Stream<Arguments> invalidPayloads() {
         String tooLongHotelId = "a".repeat(HotelSearch.HOTEL_ID_MAX_LENGTH + 1);
         int validAge = TestData.AGES.getFirst();
         return Stream.of(
-                "{}",
-                payload("", TestData.CHECK_IN_API, TestData.CHECK_OUT_API, List.of(validAge)),
-                payload(tooLongHotelId, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, List.of(validAge)),
-                payload(TestData.HOTEL_ID, TestData.INVALID_DATE_API, "02/03/2023", List.of(validAge)),
-                payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, "29/12/+10000", List.of(validAge)),
-                payload(TestData.HOTEL_ID, TestData.CHECK_OUT_API, TestData.CHECK_IN_API, List.of(validAge)),
-                payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_IN_API, List.of(validAge)),
-                payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, List.of()),
-                payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API,
-                        List.of(HotelSearch.MIN_AGE - 1)),
-                payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API,
-                        List.of(HotelSearch.MAX_AGE + 1)),
-                payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, Collections.singletonList(null)),
-                payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API,
-                        Collections.nCopies(HotelSearch.AGES_MAX_COUNT + 1, HotelSearch.MAX_AGE)),
-                """
-                {"hotelId":"%s","checkIn":"%s","checkOut":"%s","ages":[%d],"extra":true}
-                """.formatted(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, validAge),
-                "not-json"
+                Arguments.of(
+                        "{}",
+                        String.join(
+                                "; ",
+                                "ages: must not be empty",
+                                "checkIn: must not be blank",
+                                "checkOut: must not be blank",
+                                "hotelId: must not be blank"
+                        )
+                ),
+                Arguments.of(
+                        TestData.request("", TestData.CHECK_IN_API, TestData.CHECK_OUT_API, List.of(validAge)),
+                        "hotelId: must not be blank"
+                ),
+                Arguments.of(
+                        TestData.request(
+                                tooLongHotelId, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, List.of(validAge)
+                        ),
+                        "hotelId: must be at most %d characters".formatted(HotelSearch.HOTEL_ID_MAX_LENGTH)
+                ),
+                Arguments.of(
+                        TestData.request(TestData.HOTEL_ID, TestData.INVALID_DATE_API, "02/03/2023", List.of(validAge)),
+                        RestApi.DATE_FORMAT_MESSAGE
+                ),
+                Arguments.of(
+                        TestData.request(TestData.HOTEL_ID, TestData.CHECK_IN_API, "29/12/+10000", List.of(validAge)),
+                        RestApi.DATE_FORMAT_MESSAGE
+                ),
+                Arguments.of(
+                        TestData.request(
+                                TestData.HOTEL_ID, TestData.CHECK_OUT_API, TestData.CHECK_IN_API, List.of(validAge)
+                        ),
+                        HotelSearch.CHECK_IN_BEFORE_CHECK_OUT
+                ),
+                Arguments.of(
+                        TestData.request(
+                                TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_IN_API, List.of(validAge)
+                        ),
+                        HotelSearch.CHECK_IN_BEFORE_CHECK_OUT
+                ),
+                Arguments.of(TestData.request(List.of()), "ages: must not be empty"),
+                Arguments.of(
+                        TestData.request(List.of(HotelSearch.MIN_AGE - 1)),
+                        "ages[0]: must be greater than or equal to %d".formatted(HotelSearch.MIN_AGE)
+                ),
+                Arguments.of(
+                        TestData.request(List.of(HotelSearch.MAX_AGE + 1)),
+                        "ages[0]: must be less than or equal to %d".formatted(HotelSearch.MAX_AGE)
+                ),
+                Arguments.of(TestData.request(Collections.singletonList(null)), "ages[0]: must not be null"),
+                Arguments.of(
+                        TestData.request(Collections.nCopies(HotelSearch.AGES_MAX_COUNT + 1, HotelSearch.MAX_AGE)),
+                        "ages: must contain at most %d values".formatted(HotelSearch.AGES_MAX_COUNT)
+                ),
+                Arguments.of(
+                        """
+                        {"hotelId":"%s","checkIn":"%s","checkOut":"%s","ages":[%d],"extra":true}
+                        """.formatted(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, validAge),
+                        RestExceptionHandler.DETAIL_UNREADABLE_BODY
+                ),
+                Arguments.of("not-json", RestExceptionHandler.DETAIL_UNREADABLE_BODY)
         );
     }
 
@@ -228,11 +279,5 @@ class SearchControllerTest {
         return mockMvc.perform(post(RestApi.SEARCH_PATH)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(payload));
-    }
-
-    private static String payload(String hotelId, String checkIn, String checkOut, List<?> ages) {
-        return """
-                {"hotelId":"%s","checkIn":"%s","checkOut":"%s","ages":%s}
-                """.formatted(hotelId, checkIn, checkOut, ages);
     }
 }

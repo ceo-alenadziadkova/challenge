@@ -20,7 +20,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -40,7 +39,7 @@ class KafkaSearchPublisherTest {
     @Test
     void shouldPublishToConfiguredTopicUsingSearchIdAsKey() {
         when(kafkaTemplate.send(eq(TestData.KAFKA_TOPIC), eq(TestData.SEARCH_ID), any(SearchMessage.class)))
-                .thenReturn(CompletableFuture.completedFuture(mock(SendResult.class)));
+                .thenReturn(CompletableFuture.completedFuture(null));
 
         publisher.publish(TestData.searchId(), TestData.validSearch());
 
@@ -80,7 +79,6 @@ class KafkaSearchPublisherTest {
 
         assertThatThrownBy(() -> publisher.publish(TestData.searchId(), TestData.validSearch()))
                 .isInstanceOf(SearchPublishException.class);
-        assertThat(Thread.currentThread().isInterrupted()).isTrue();
-        Thread.interrupted();
+        assertThat(Thread.interrupted()).isTrue();
     }
 }
