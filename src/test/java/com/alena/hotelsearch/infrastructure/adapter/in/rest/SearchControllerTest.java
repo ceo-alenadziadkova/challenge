@@ -204,6 +204,7 @@ class SearchControllerTest {
                 payload("", TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[" + validAge + "]"),
                 payload(tooLongHotelId, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[" + validAge + "]"),
                 payload(TestData.HOTEL_ID, TestData.INVALID_DATE_API, "02/03/2023", "[" + validAge + "]"),
+                payload(TestData.HOTEL_ID, "29/12/+10000", TestData.CHECK_OUT_API, "[" + validAge + "]"),
                 payload(TestData.HOTEL_ID, TestData.CHECK_OUT_API, TestData.CHECK_IN_API, "[" + validAge + "]"),
                 payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_IN_API, "[" + validAge + "]"),
                 payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[]"),
