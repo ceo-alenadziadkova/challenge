@@ -25,16 +25,21 @@ public final class TestData {
     public static final String KAFKA_DLT = "hotel_availability_searches.DLT";
     public static final String BLANK = " ";
 
-    public static final String VALID_REQUEST = """
-            {
-              "hotelId": "%s",
-              "checkIn": "%s",
-              "checkOut": "%s",
-              "ages": %s
-            }
-            """.formatted(HOTEL_ID, CHECK_IN_API, CHECK_OUT_API, AGES);
+    public static final String VALID_REQUEST = request(AGES);
+    public static final String REQUEST_OTHER_AGE_ORDER = request(AGES_OTHER_ORDER);
 
     private TestData() {
+    }
+
+    public static String request(List<Integer> ages) {
+        return """
+                {
+                  "hotelId": "%s",
+                  "checkIn": "%s",
+                  "checkOut": "%s",
+                  "ages": %s
+                }
+                """.formatted(HOTEL_ID, CHECK_IN_API, CHECK_OUT_API, ages);
     }
 
     public static SearchId searchId() {
