@@ -1,8 +1,7 @@
-package com.alena.hotelsearch.application;
+package com.alena.hotelsearch.application.service;
 
 import com.alena.hotelsearch.TestData;
 import com.alena.hotelsearch.application.port.out.SearchRepository;
-import com.alena.hotelsearch.application.service.SaveSearchService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;

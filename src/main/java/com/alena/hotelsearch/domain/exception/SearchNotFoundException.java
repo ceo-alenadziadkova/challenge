@@ -4,9 +4,7 @@ import com.alena.hotelsearch.domain.model.SearchId;
 
 public class SearchNotFoundException extends RuntimeException {
 
-    private static final String MESSAGE = "Search not found: %s";
-
     public SearchNotFoundException(SearchId searchId) {
-        super(MESSAGE.formatted(searchId.value()));
+        super("Search not found: %s".formatted(searchId.value()));
     }
 }

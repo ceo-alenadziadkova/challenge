@@ -31,7 +31,11 @@ public final class TestData {
     private TestData() {
     }
 
-    public static String request(List<Integer> ages) {
+    public static String request(List<?> ages) {
+        return request(HOTEL_ID, CHECK_IN_API, CHECK_OUT_API, ages);
+    }
+
+    public static String request(String hotelId, String checkIn, String checkOut, List<?> ages) {
         return """
                 {
                   "hotelId": "%s",
@@ -39,7 +43,7 @@ public final class TestData {
                   "checkOut": "%s",
                   "ages": %s
                 }
-                """.formatted(HOTEL_ID, CHECK_IN_API, CHECK_OUT_API, ages);
+                """.formatted(hotelId, checkIn, checkOut, ages);
     }
 
     public static SearchId searchId() {
@@ -62,7 +66,8 @@ public final class TestData {
                 1,
                 Duration.ofSeconds(10),
                 Duration.ofSeconds(1),
-                3
+                Duration.ofSeconds(30),
+                Duration.ofMinutes(10)
         );
     }
 }

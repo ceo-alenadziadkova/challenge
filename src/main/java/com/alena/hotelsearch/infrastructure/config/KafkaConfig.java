@@ -15,7 +15,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
-import org.springframework.util.backoff.FixedBackOff;
+import org.springframework.util.backoff.ExponentialBackOff;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -28,18 +28,12 @@ public class KafkaConfig {
 
     @Bean
     NewTopic searchTopic(HotelSearchKafkaProperties properties) {
-        return TopicBuilder.name(properties.topic())
-                .partitions(properties.partitions())
-                .replicas(properties.replicas())
-                .build();
+        return topic(properties.topic(), properties);
     }
 
     @Bean
     NewTopic searchDeadLetterTopic(HotelSearchKafkaProperties properties) {
-        return TopicBuilder.name(properties.dlt())
-                .partitions(properties.partitions())
-                .replicas(properties.replicas())
-                .build();
+        return topic(properties.dlt(), properties);
     }
 
     @Bean(name = DLT_KAFKA_TEMPLATE, defaultCandidate = false)
@@ -69,11 +63,19 @@ public class KafkaConfig {
             DeadLetterPublishingRecoverer recoverer,
             HotelSearchKafkaProperties properties
     ) {
-        DefaultErrorHandler errorHandler = new DefaultErrorHandler(
-                recoverer,
-                new FixedBackOff(properties.retryInterval().toMillis(), properties.retryAttempts())
-        );
+        ExponentialBackOff backOff = new ExponentialBackOff();
+        backOff.setInitialInterval(properties.retryInitialInterval().toMillis());
+        backOff.setMaxInterval(properties.retryMaxInterval().toMillis());
+        backOff.setMaxElapsedTime(properties.retryMaxElapsedTime().toMillis());
+        DefaultErrorHandler errorHandler = new DefaultErrorHandler(recoverer, backOff);
         errorHandler.addNotRetryableExceptions(InvalidSearchException.class);
         return errorHandler;
+    }
+
+    private static NewTopic topic(String name, HotelSearchKafkaProperties properties) {
+        return TopicBuilder.name(name)
+                .partitions(properties.partitions())
+                .replicas(properties.replicas())
+                .build();
     }
 }

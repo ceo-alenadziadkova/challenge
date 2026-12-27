@@ -13,8 +13,11 @@ import org.springframework.context.annotation.Configuration;
 public class ApplicationConfig {
 
     @Bean
-    CreateSearchService createSearchService(SearchIdGenerator searchIdGenerator, SearchEventPublisher publisher) {
-        return new CreateSearchService(searchIdGenerator, publisher);
+    CreateSearchService createSearchService(
+            SearchIdGenerator searchIdGenerator,
+            SearchEventPublisher searchEventPublisher
+    ) {
+        return new CreateSearchService(searchIdGenerator, searchEventPublisher);
     }
 
     @Bean

@@ -1,8 +1,7 @@
-package com.alena.hotelsearch.application;
+package com.alena.hotelsearch.application.service;
 
 import com.alena.hotelsearch.TestData;
 import com.alena.hotelsearch.application.port.out.SearchRepository;
-import com.alena.hotelsearch.application.service.CountSearchService;
 import com.alena.hotelsearch.domain.exception.SearchNotFoundException;
 import com.alena.hotelsearch.domain.model.HotelSearch;
 import com.alena.hotelsearch.domain.model.SearchCount;

@@ -232,7 +232,9 @@ class SearchControllerTest {
                         "hotelId: must be at most %d characters".formatted(HotelSearch.HOTEL_ID_MAX_LENGTH)
                 ),
                 Arguments.of(
-                        TestData.request(TestData.HOTEL_ID, TestData.INVALID_DATE_API, "02/03/2023", List.of(validAge)),
+                        TestData.request(
+                                TestData.HOTEL_ID, TestData.INVALID_DATE_API, TestData.CHECK_OUT_API, List.of(validAge)
+                        ),
                         RestApi.DATE_FORMAT_MESSAGE
                 ),
                 Arguments.of(

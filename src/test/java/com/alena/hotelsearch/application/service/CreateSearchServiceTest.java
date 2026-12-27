@@ -1,9 +1,8 @@
-package com.alena.hotelsearch.application;
+package com.alena.hotelsearch.application.service;
 
 import com.alena.hotelsearch.TestData;
 import com.alena.hotelsearch.application.port.out.SearchEventPublisher;
 import com.alena.hotelsearch.application.port.out.SearchIdGenerator;
-import com.alena.hotelsearch.application.service.CreateSearchService;
 import com.alena.hotelsearch.domain.model.HotelSearch;
 import com.alena.hotelsearch.domain.model.SearchId;
 import org.junit.jupiter.api.Test;

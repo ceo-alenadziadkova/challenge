@@ -14,6 +14,8 @@ spring:
     url: jdbc:oracle:thin:@localhost:1521/FREEPDB1
     username: hotel
     password: hotel
+    hikari:
+      connection-timeout: 5000
   jpa:
     open-in-view: false
     hibernate:
@@ -39,7 +41,13 @@ spring:
         delivery.timeout.ms: 8000
         spring.json.add.type.headers: false
     listener:
-      concurrency: 3
+      concurrency: ${hotel-search.kafka.partitions}
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
 
 hotel-search:
   kafka:
@@ -48,5 +56,6 @@ hotel-search:
     partitions: 3
     replicas: 1
     send-timeout: 10s
-    retry-interval: 1s
-    retry-attempts: 3
+    retry-initial-interval: 1s
+    retry-max-interval: 30s
+    retry-max-elapsed-time: 10m

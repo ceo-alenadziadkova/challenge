@@ -14,19 +14,18 @@ public record HotelSearch(String hotelId, LocalDate checkIn, LocalDate checkOut,
     public static final String CHECK_IN_BEFORE_CHECK_OUT = "checkIn must be strictly before checkOut";
 
     public HotelSearch {
-        hotelId = requireHotelId(hotelId);
+        requireHotelId(hotelId);
         requireStay(checkIn, checkOut);
         ages = requireAges(ages);
     }
 
-    private static String requireHotelId(String hotelId) {
+    private static void requireHotelId(String hotelId) {
         if (hotelId == null || hotelId.isBlank()) {
             throw new InvalidSearchException("hotelId must not be blank");
         }
         if (hotelId.length() > HOTEL_ID_MAX_LENGTH) {
             throw new InvalidSearchException("hotelId must be at most %d characters".formatted(HOTEL_ID_MAX_LENGTH));
         }
-        return hotelId;
     }
 
     private static void requireStay(LocalDate checkIn, LocalDate checkOut) {

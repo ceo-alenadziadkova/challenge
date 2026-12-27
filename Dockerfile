@@ -8,10 +8,7 @@ COPY src ./src
 RUN mvn -B -q package -DskipTests
 
 FROM eclipse-temurin:21-jre
-RUN apt-get update \
-        && apt-get install -y --no-install-recommends curl \
-        && rm -rf /var/lib/apt/lists/* \
-        && useradd --system --create-home --uid 10001 appuser
+RUN useradd --system --create-home --uid 10001 appuser
 WORKDIR /app
 COPY --from=build /workspace/target/*.jar app.jar
 USER appuser

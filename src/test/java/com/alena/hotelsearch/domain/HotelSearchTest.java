@@ -105,7 +105,7 @@ class HotelSearchTest {
     void shouldRejectInvalidSearchCount() {
         assertAll(
                 () -> assertThatThrownBy(() -> new SearchCount(TestData.searchId(), TestData.validSearch(), 0L))
-                        .isInstanceOf(IllegalStateException.class)
+                        .isInstanceOf(IllegalArgumentException.class)
                         .hasMessage("count must include the requested search"),
                 () -> assertThatThrownBy(() -> new SearchCount(null, TestData.validSearch(), 1L))
                         .isInstanceOf(NullPointerException.class)
