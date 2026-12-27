@@ -22,6 +22,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -94,7 +96,7 @@ class SearchControllerTest {
 
     @Test
     void shouldRejectNullAgeWithoutLeakingExceptionType() throws Exception {
-        postSearch(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[null]"))
+        postSearch(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, Collections.singletonList(null)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("ages")))
                 .andExpect(jsonPath("$.detail").value(not(containsString("NullPointerException"))));
@@ -102,11 +104,11 @@ class SearchControllerTest {
 
     @Test
     void shouldRejectFractionalAndTextualAges() throws Exception {
-        postSearch(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[30.9]"))
+        postSearch(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, List.of(30.9)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(RestExceptionHandler.DETAIL_UNREADABLE_BODY));
 
-        postSearch(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[\"30\"]"))
+        postSearch(payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, List.of("\"30\"")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(RestExceptionHandler.DETAIL_UNREADABLE_BODY));
     }
@@ -201,20 +203,20 @@ class SearchControllerTest {
         int validAge = TestData.AGES.getFirst();
         return Stream.of(
                 "{}",
-                payload("", TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[" + validAge + "]"),
-                payload(tooLongHotelId, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[" + validAge + "]"),
-                payload(TestData.HOTEL_ID, TestData.INVALID_DATE_API, "02/03/2023", "[" + validAge + "]"),
-                payload(TestData.HOTEL_ID, "29/12/+10000", TestData.CHECK_OUT_API, "[" + validAge + "]"),
-                payload(TestData.HOTEL_ID, TestData.CHECK_OUT_API, TestData.CHECK_IN_API, "[" + validAge + "]"),
-                payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_IN_API, "[" + validAge + "]"),
-                payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[]"),
+                payload("", TestData.CHECK_IN_API, TestData.CHECK_OUT_API, List.of(validAge)),
+                payload(tooLongHotelId, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, List.of(validAge)),
+                payload(TestData.HOTEL_ID, TestData.INVALID_DATE_API, "02/03/2023", List.of(validAge)),
+                payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, "29/12/+10000", List.of(validAge)),
+                payload(TestData.HOTEL_ID, TestData.CHECK_OUT_API, TestData.CHECK_IN_API, List.of(validAge)),
+                payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_IN_API, List.of(validAge)),
+                payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, List.of()),
                 payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API,
-                        "[" + (HotelSearch.MIN_AGE - 1) + "]"),
+                        List.of(HotelSearch.MIN_AGE - 1)),
                 payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API,
-                        "[" + (HotelSearch.MAX_AGE + 1) + "]"),
-                payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, "[null]"),
+                        List.of(HotelSearch.MAX_AGE + 1)),
+                payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, Collections.singletonList(null)),
                 payload(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API,
-                        "[" + (HotelSearch.MAX_AGE + ", ").repeat(HotelSearch.AGES_MAX_COUNT) + HotelSearch.MAX_AGE + "]"),
+                        Collections.nCopies(HotelSearch.AGES_MAX_COUNT + 1, HotelSearch.MAX_AGE)),
                 """
                 {"hotelId":"%s","checkIn":"%s","checkOut":"%s","ages":[%d],"extra":true}
                 """.formatted(TestData.HOTEL_ID, TestData.CHECK_IN_API, TestData.CHECK_OUT_API, validAge),
@@ -228,9 +230,9 @@ class SearchControllerTest {
                 .content(payload));
     }
 
-    private static String payload(String hotelId, String checkIn, String checkOut, String agesJson) {
+    private static String payload(String hotelId, String checkIn, String checkOut, List<?> ages) {
         return """
                 {"hotelId":"%s","checkIn":"%s","checkOut":"%s","ages":%s}
-                """.formatted(hotelId, checkIn, checkOut, agesJson);
+                """.formatted(hotelId, checkIn, checkOut, ages);
     }
 }

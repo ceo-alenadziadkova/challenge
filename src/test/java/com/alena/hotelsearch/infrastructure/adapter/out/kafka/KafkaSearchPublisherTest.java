@@ -3,6 +3,7 @@ package com.alena.hotelsearch.infrastructure.adapter.out.kafka;
 import com.alena.hotelsearch.TestData;
 import com.alena.hotelsearch.application.exception.SearchPublishException;
 import com.alena.hotelsearch.infrastructure.adapter.kafka.SearchMessage;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -29,9 +30,15 @@ class KafkaSearchPublisherTest {
     @Mock
     private KafkaTemplate<Object, Object> kafkaTemplate;
 
+    private KafkaSearchPublisher publisher;
+
+    @BeforeEach
+    void setUp() {
+        publisher = new KafkaSearchPublisher(kafkaTemplate, TestData.kafkaProperties());
+    }
+
     @Test
     void shouldPublishToConfiguredTopicUsingSearchIdAsKey() {
-        KafkaSearchPublisher publisher = new KafkaSearchPublisher(kafkaTemplate, TestData.kafkaProperties());
         when(kafkaTemplate.send(eq(TestData.KAFKA_TOPIC), eq(TestData.SEARCH_ID), any(SearchMessage.class)))
                 .thenReturn(CompletableFuture.completedFuture(mock(SendResult.class)));
 
@@ -51,7 +58,6 @@ class KafkaSearchPublisherTest {
 
     @Test
     void shouldFailWhenBrokerRejectsTheMessage() {
-        KafkaSearchPublisher publisher = new KafkaSearchPublisher(kafkaTemplate, TestData.kafkaProperties());
         CompletableFuture<SendResult<Object, Object>> failed = new CompletableFuture<>();
         failed.completeExceptionally(new RuntimeException("broker down"));
         when(kafkaTemplate.send(eq(TestData.KAFKA_TOPIC), eq(TestData.SEARCH_ID), any(SearchMessage.class)))
@@ -63,7 +69,6 @@ class KafkaSearchPublisherTest {
 
     @Test
     void shouldRestoreInterruptFlagWhenSendIsInterrupted() {
-        KafkaSearchPublisher publisher = new KafkaSearchPublisher(kafkaTemplate, TestData.kafkaProperties());
         CompletableFuture<SendResult<Object, Object>> pending = new CompletableFuture<>() {
             @Override
             public SendResult<Object, Object> get(long timeout, TimeUnit unit) throws InterruptedException {

@@ -97,7 +97,7 @@ class HotelSearchTest {
                         .hasMessage("searchId must not be blank"),
                 () -> assertThatThrownBy(() -> new SearchId("a".repeat(SearchId.MAX_LENGTH + 1)))
                         .isInstanceOf(InvalidSearchException.class)
-                        .hasMessage("searchId must be at most " + SearchId.MAX_LENGTH + " characters")
+                        .hasMessage("searchId must be at most %d characters".formatted(SearchId.MAX_LENGTH))
         );
     }
 
@@ -127,7 +127,7 @@ class HotelSearchTest {
                         TestData.CHECK_IN,
                         TestData.CHECK_OUT,
                         TestData.AGES,
-                        "hotelId must be at most " + HotelSearch.HOTEL_ID_MAX_LENGTH + " characters"
+                        "hotelId must be at most %d characters".formatted(HotelSearch.HOTEL_ID_MAX_LENGTH)
                 ),
                 Arguments.of(
                         TestData.HOTEL_ID,
@@ -150,28 +150,28 @@ class HotelSearchTest {
                         TestData.CHECK_IN,
                         TestData.CHECK_OUT,
                         listWithNullAge(),
-                        "each age must be between " + HotelSearch.MIN_AGE + " and " + HotelSearch.MAX_AGE
+                        "each age must be between %d and %d".formatted(HotelSearch.MIN_AGE, HotelSearch.MAX_AGE)
                 ),
                 Arguments.of(
                         TestData.HOTEL_ID,
                         TestData.CHECK_IN,
                         TestData.CHECK_OUT,
                         List.of(HotelSearch.MIN_AGE - 1),
-                        "each age must be between " + HotelSearch.MIN_AGE + " and " + HotelSearch.MAX_AGE
+                        "each age must be between %d and %d".formatted(HotelSearch.MIN_AGE, HotelSearch.MAX_AGE)
                 ),
                 Arguments.of(
                         TestData.HOTEL_ID,
                         TestData.CHECK_IN,
                         TestData.CHECK_OUT,
                         List.of(HotelSearch.MAX_AGE + 1),
-                        "each age must be between " + HotelSearch.MIN_AGE + " and " + HotelSearch.MAX_AGE
+                        "each age must be between %d and %d".formatted(HotelSearch.MIN_AGE, HotelSearch.MAX_AGE)
                 ),
                 Arguments.of(
                         TestData.HOTEL_ID,
                         TestData.CHECK_IN,
                         TestData.CHECK_OUT,
                         Collections.nCopies(HotelSearch.AGES_MAX_COUNT + 1, HotelSearch.MAX_AGE),
-                        "ages must contain at most " + HotelSearch.AGES_MAX_COUNT + " values"
+                        "ages must contain at most %d values".formatted(HotelSearch.AGES_MAX_COUNT)
                 )
         );
     }

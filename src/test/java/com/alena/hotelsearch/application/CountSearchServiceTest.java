@@ -6,6 +6,7 @@ import com.alena.hotelsearch.application.service.CountSearchService;
 import com.alena.hotelsearch.domain.exception.SearchNotFoundException;
 import com.alena.hotelsearch.domain.model.HotelSearch;
 import com.alena.hotelsearch.domain.model.SearchCount;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -24,9 +25,15 @@ class CountSearchServiceTest {
     @Mock
     private SearchRepository searchRepository;
 
+    private CountSearchService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new CountSearchService(searchRepository);
+    }
+
     @Test
     void shouldReturnCountWhenSearchExists() {
-        CountSearchService service = new CountSearchService(searchRepository);
         HotelSearch search = TestData.validSearch();
         when(searchRepository.findById(TestData.searchId())).thenReturn(Optional.of(search));
         when(searchRepository.countIdentical(search)).thenReturn(3L);
@@ -42,7 +49,6 @@ class CountSearchServiceTest {
 
     @Test
     void shouldFailWhenSearchDoesNotExist() {
-        CountSearchService service = new CountSearchService(searchRepository);
         when(searchRepository.findById(TestData.searchId())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.count(TestData.searchId()))
