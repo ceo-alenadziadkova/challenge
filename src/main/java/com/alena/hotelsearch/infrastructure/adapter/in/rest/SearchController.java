@@ -64,6 +64,8 @@ public class SearchController {
             description = "Unknown searchId, including the short window before the consumer persists it",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class))
     )
+    @ApiResponse(responseCode = "503", description = "Search storage is unavailable",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     public CountResponseDTO count(
             @RequestParam(RestApi.SEARCH_ID_PARAM)
             @NotBlank
